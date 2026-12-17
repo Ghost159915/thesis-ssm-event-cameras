@@ -10,9 +10,10 @@ difference between neighbouring models comes from that one change alone.
 | Model | Spatial | Temporal | Gen1 test AP | Notes |
 |---|---|---|---|---|
 | S5-RVT (reproduced) | MaxViT attention | S5 | **47.72** | exact reproduction of the paper |
+| RVT-B (published checkpoint) | MaxViT attention | ConvLSTM | 47.14 | most rate-robust (80.3 % at true 10×) and least energy per frame (0.169 J) |
 | **EventSSM** (ours) | ResNet-18 conv | Mamba | 46.22 | fastest (12.6 ms/frame eager) |
-| **PureSSM** (ours) | BiMamba | Mamba | 46.43 | smallest (16.3 M), fewest FLOPs (10.0 G), **AP_L +2.95**, most rate-robust (69.7 % at true 10×) |
-| **SpikingSSM** (ours) | BiMamba | Mamba + LIF spiking readout | *training* | analog / graded / binary readouts; 100k ladder in progress |
+| **PureSSM** (ours) | BiMamba | Mamba | 46.43 | smallest (16.3 M), fewest FLOPs (10.0 G), **AP_L +2.95**, most rate-robust SSM (69.7 % at true 10×) |
+| **SpikingSSM** (ours, graded readout) | BiMamba | Mamba + LIF spiking readout | 46.24 | best large-object AP of ours (AP_L 49.63) |
 
 Metric: COCO mAP at IoU 0.50:0.95 on the Gen1 test set (AP_50 of the reproduction = 75.3).
 
@@ -22,37 +23,32 @@ Metric: COCO mAP at IoU 0.50:0.95 on the Gen1 test set (AP_50 of the reproductio
   large-object gap to the attention baseline; a trained effective-receptive-field probe shows the SSM spatial mixer
   sees up to twice as far as the CNN and widens its field during training.
 - **Event-rate robustness.** At a true 10× event rate PureSSM keeps 69.7 % of its accuracy (EventSSM 63.0 %,
-  S5-RVT 62.2 %). The inference-time Δt-rescaling credited for this in the literature is **not reproducible under
+  S5-RVT 62.2 %). The published ConvLSTM model (RVT-B) keeps more, 80.3 %, so the robustness is not specific to SSMs.
+  The inference-time Δt-rescaling credited for SSM robustness in the literature is **not reproducible under
   the published checkpoint and code** (it costs 9–13 mAP at true 10×); the robustness is present without it.
 - **Efficiency.** PureSSM has the best accuracy per GFLOP (4.63) but is launch-bound in eager PyTorch (26.9 ms;
   181 Hz with CUDA graphs). The Mamba models carry 144 MB of streaming state per stream vs 4.7 MB for S5-RVT.
-- **Spiking (Thesis C, in progress).** A leaky integrate-and-fire readout on PureSSM's temporal path, with three
+- **Spiking.** A leaky integrate-and-fire readout on PureSSM's temporal path, with three
   readouts sharing one membrane, so PureSSM → analog → graded → binary separates the cost of the neuron dynamics,
-  of sparsity and of binarisation (order pre-registered: analog ≥ graded > binary). 100k-step validation AP so far:
-  binary 41.8 (complete); graded 41.6 vs binary 40.4 at 80k. Spikes feed only ~1 % of the detector's operations, so
-  the energy case needs a spiking spatial backbone too (Future Work; Loihi 2 via NIR).
+  of sparsity and of binarisation (order pre-registered: analog ≥ graded > binary). 100k-step test AP:
+  PureSSM 42.52 → analog 42.25 → graded 40.72 → binary 40.18; the ordering holds, and the two strict steps exclude 0
+  in bootstrap intervals. The graded readout trained to 400k reaches 46.24. Spikes feed only ~1 % of the detector's
+  operations, so the energy case needs a spiking spatial backbone too (Future Work; Loihi 2 via NIR).
 
-Full write-ups: [`docs/results/`](docs/results/) (Stage 8/9/15/16 results, `Thesis_Progress_Writeup.md` for
-EventSSM + PureSSM) and the full draft [`thesis/latex/draft_main.tex`](thesis/latex/draft_main.tex).
+Full write-ups: the submitted report [`thesis/latex/Thesis_Report_final.pdf`](thesis/latex/Thesis_Report_final.pdf),
+final test numbers in [`docs/results/Stage21_test_results.md`](docs/results/Stage21_test_results.md), and the stage
+write-ups in [`docs/results/`](docs/results/).
 
-## Status (2026-10-11)
+## Status (2026-12-17)
 
-- **Done:** baseline reproduction; EventSSM and PureSSM (all pillars); spiking model built, integrated and tested
-  (Stages 17–19, kill-switch passed); binary 100k run complete; INRC Loihi 2 proposal finalised
-  ([`thesis/inrc_proposal/`](thesis/inrc_proposal/), 2 pages, vLab access only).
-- **In progress:** Stage 20 training chain on the workstation (graded 100k → analog 100k → PureSSM 100k anchor →
-  optional graded 400k); bootstrap confidence intervals (Part B done, Part A on the workstation).
-- **Next:** Stage 21 test evals, Stage 22 SOP/energy, spiking analysis (bootstrap CIs, threshold sweep, rate
-  robustness, firing figure), then the final report (`main.tex`).
-- **Submission:** the standard thesis report, written by the author in `thesis/latex/main.tex` (~50 pages of body,
-  bibliography and appendices excluded;
-  structure guide in [`docs/plans/2026-10-13-final-report-structure.md`](docs/plans/2026-10-13-final-report-structure.md)), plus a ~10-minute presentation.
+- **Submitted** 2026-11-20 (Thesis C report, commit `84d03b2`).
+- **Moved off the workstation:** checkpoints, training logs and other large files are in a private Hugging Face
+  repo. Where everything lives and how to continue on a Mac or a rented GPU: [`HANDOFF.md`](HANDOFF.md).
 
 Where to look next:
-- Workstation to-do list: [`docs/runbooks/GhostMachine_next_steps.md`](docs/runbooks/GhostMachine_next_steps.md)
-- Post-training analysis plan: [`docs/plans/2026-10-11-post-training-spiking-analysis.md`](docs/plans/2026-10-11-post-training-spiking-analysis.md)
-- Term schedule: [`docs/plans/Thesis_C_Project_Timeline.md`](docs/plans/Thesis_C_Project_Timeline.md)
+- Checkpoint map (which file produced which thesis result): [`docs/handoff/CHECKPOINTS.md`](docs/handoff/CHECKPOINTS.md)
 - Training log and decisions: [`docs/notes/Stage20_fullrun_notes.md`](docs/notes/Stage20_fullrun_notes.md)
+- INRC Loihi 2 proposal: [`thesis/inrc_proposal/`](thesis/inrc_proposal/)
 
 ## Repository map
 
@@ -71,20 +67,21 @@ code/event_ssm/                 the detectors (drop-in backbones for the vendore
 env/                            conda/pip lockfiles (Blackwell sm_120, cu128)
 docs/                           all prose — see docs/README.md
 thesis/
-  ├─ latex/                       main.tex (final report being written: headings, bullet guides, all maths/tables/figures, literature review), draft_main.tex
-  │                               (full 64-page draft, source material), LitReview_ThesisA.tex, references.bib
+  ├─ latex/                       Thesis_Report_final.tex/.pdf (the submitted report), Thesis_Report_full (guided copy),
+  │                               draft_main.tex (full 64-page draft), main.tex (skeleton), LitReview_ThesisA.tex, references.bib
   ├─ inrc_proposal/               2-page Intel INRC Loihi 2 proposal
   ├─ presentation/                talk deck (source + offline preview), presentation guide, model explainer
   ├─ supervisor_report/           August progress report
   └─ diagrams/ · admin/
 external/                       vendored S5-RVT/RVT baseline (gitignored; rebuild with docs/patches/)
-data/ results/ checkpoints/     inputs/outputs (gitignored; results/ exists only on the workstation)
+results/                        per-stage numbers, tables, figures (heavy files in the HF artifacts repo, see HANDOFF.md)
+data/ checkpoints/              inputs and checkpoints (gitignored; where to get them: HANDOFF.md)
 ```
 
 ## Quick pointers
 
 - **Tests (workstation):** `cd code && pytest event_ssm/tests` (CPU set; add `-m gpu` on an idle GPU for the
-  GPU-marked tests). Do not run the full suite during a training run: some unmarked tests use CUDA.
+  GPU-marked tests). All CUDA tests are GPU-marked, so the CPU set is safe during a training run (run it with `CUDA_VISIBLE_DEVICES=""`).
 - **Tests (Mac, no torch):** only the bootstrap tests run there:
   `cd code && PYTHONPATH=$PWD python3 -m pytest --noconftest -c event_ssm/pytest.ini --rootdir event_ssm event_ssm/tests/eval -q`
 - **Evaluate** (launchers in `code/event_ssm/scripts/`): EventSSM `stage7_test_eval_local.sh` · PureSSM
