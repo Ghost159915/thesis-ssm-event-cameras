@@ -45,6 +45,14 @@ list_files() {
     find external/ssms_event_cameras/RVT/outputs -type f                      # Hydra run dirs of the evals
     [[ -f external/ssms_event_cameras/RVT/evaluation_history.txt ]] \
       && echo external/ssms_event_cameras/RVT/evaluation_history.txt
+    # small leftovers found by the final audit (2026-12-17): Lightning metrics.csv of the evaluations, Hydra dirs at
+    # the external/ root, an unused copy of the S5 code that is not in upstream history, and thesis files that sat
+    # on the workstation's Desktop (two draft builds of the report, 12 + 19 Nov; copied into _desktop_copies/)
+    local d
+    for d in external/ssms_event_cameras/RVT/validation_logs external/ssms_event_cameras/validation_logs \
+             external/ssms_event_cameras/outputs external/ssms_event_cameras/RVT/models/s5 _desktop_copies; do
+      [[ -d "$d" ]] && find "$d" -type f
+    done
     # git-ignored files of the thesis repo: cloud checkpoints, logs, videos, .npy, bootstrap .pkl,
     # the benchmark clip, proof videos, paper PDFs, Claude/Superpowers notes. (data/gen1_smoke and
     # data/gen1_subset10 are symlink farms into data/gen1_raw, rebuilt by integration/make_smoke_dataset.py

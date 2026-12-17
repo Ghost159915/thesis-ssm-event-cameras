@@ -16,8 +16,8 @@ PDF `thesis/latex/Thesis_Report_final.pdf`. Full project history and every resul
 | Code, docs, thesis source + PDFs, figures, presentation, run configs, result numbers (JSON/CSV/MD) | **GitHub** (this repo, public) | ~0.2 GB | `git clone` |
 | All 48 model checkpoints, W&B offline runs, run logs, videos, bootstrap captures, benchmark clip, paper PDFs, Claude notes | **Hugging Face, private model repo** `AngryGhostMan/thesis-ssm-event-cameras-artifacts` | 17.8 GB | §5 |
 | Gen1 train + val, preprocessed (RVT format, 1458 + 429 recordings) | **Hugging Face, private dataset repo** `AngryGhostMan/gen1-rvt-preproc` | 78 GB | `code/event_ssm/scripts/cloud/pull_dataset.sh` |
-| Gen1 test, preprocessed (470 recordings) | **not backed up**: public RVT archive | 20 GB | §4.3 |
-| Raw Prophesee Gen1 test archives `test_a.7z`, `test_b.7z` | **not backed up**: Prophesee | 41 GB | §4.4 |
+| Gen1 test split (what every test eval reads) | **not backed up**: rebuilt from Prophesee's archives by one script (decision 2026-12-17); file hashes of the thesis copy in `docs/handoff/` | 20 GB | §4.3 |
+| Raw Prophesee Gen1 test archives `test_a.7z`, `test_b.7z` | **not backed up**: Prophesee's Gen1 page (free form); SHA-256 in `docs/handoff/gen1_test_sources.sha256` | 41 GB | §4.3 |
 | Stage-9 true-rate test sets (`data/gen1_stage9/`) | **not backed up**: rebuilt by script | 130 GB | §4.4 |
 | S5-RVT / RVT reference code (`external/ssms_event_cameras/`) | upstream GitHub `uzh-rpg/ssms_event_cameras` at commit `7c871b5` + our patches in [`docs/patches/`](docs/patches/) | small | `setup_env_5090.sh` does it (§4.1) |
 | PureSSM 400k training curves (the one online run, `honest-violet-3`) | Weights & Biases cloud, project `RVT` | – | wandb.ai (all other runs are offline runs inside the HF artifacts repo) |
@@ -25,9 +25,11 @@ PDF `thesis/latex/Thesis_Report_final.pdf`. Full project history and every resul
 | Knowledge graph `graphify-out/` | not kept (regenerated) | – | `graphify update .` |
 
 Why the test data is not backed up: the free Hugging Face tier allows 100 GB of private storage and the train/val
-dataset already uses ~78 GB (decision 2026-12-17). ⚠️ The UZH download server (`download.ifi.uzh.ch`) **timed out
-on 2026-12-17**. Check §4.3 works before you need it. If UZH stays down, §4.4 rebuilds everything from the
-Prophesee archives.
+dataset already uses ~78 GB (decision 2026-12-17). The UZH download server (`download.ifi.uzh.ch`) did not answer on
+2026-12-17, so **the chosen route is to rebuild the test split from Prophesee's raw archives**
+(`code/event_ssm/scripts/rebuild_gen1_test_from_prophesee.sh`, §4.3). The rebuild matches the thesis's test data to
+within about 0.0002 AP; §4.3 lists exactly how it differs and which thesis numbers came from which copy. The
+Prophesee download page was live on 2026-12-17 (behind a free sign-up form).
 
 ## 2. Map of the repository
 
@@ -76,7 +78,10 @@ To check downloaded files against the manifest (§5) you need `sha256sum`. If ma
   `cd thesis/latex && latexmk -pdf Thesis_Report_final.tex`. If you build with `-output-directory`, run bibtex from
   inside that directory, otherwise a stale `.bbl` is reused silently.
 - **Redraw figures:** the scripts in `thesis/figures/` read the CSV files in `results/report_figs/`, which are in git
-  (Python with numpy, pandas, matplotlib).
+  (Python with numpy, pandas, matplotlib). Tested 2026-12-17 in a fresh clone: 11 of 12 run from git alone and
+  give the committed PNGs unchanged. `fig_robustness.py` also reads the Stage-9 evaluation logs (in the HF repo):
+  `hf download AngryGhostMan/thesis-ssm-event-cameras-artifacts --local-dir . --include "results/stage9/*" --include "results/stage9_rvt_lstm/*"`.
+  The report itself builds from a fresh clone with no other files (text identical to the submitted PDF).
 - **Tests without a GPU:** `cd code && PYTHONPATH=$PWD python3 -m pytest --noconftest -c event_ssm/pytest.ini --rootdir event_ssm event_ssm/tests/eval -q`
   (bootstrap tests) and the NumPy reference tests in `event_ssm/tests/models/spikingssm_np/`.
 - **Bootstrap intervals on the Mac:** they run on the CPU. Download only the captures (~130 MB):
@@ -134,28 +139,71 @@ hf download AngryGhostMan/thesis-ssm-event-cameras-artifacts --local-dir . \
 sha256sum -c --ignore-missing --quiet _handoff/MANIFEST.sha256 && echo "all downloaded files verified"
 ```
 
-### 4.3 Gen1 test split (needed for every test evaluation)
-The local test split was the `test/` folder of RVT's public preprocessed Gen1 archive (the same archive the HF
-train/val copy came from):
-```bash
-cd ~/thesis-ssm-event-cameras/data/gen1_raw
-wget https://download.ifi.uzh.ch/rpg/RVT/datasets/preprocessed/gen1.tar
-tar -xf gen1.tar --wildcards '*/test/*'          # check the folder name with: tar -tf gen1.tar | head
-# result must be data/gen1_raw/gen1/test/<470 recordings>
-```
-**Check it is the same data:** the EventSSM test evaluation must give **test/AP = 0.4622**
-(`bash code/event_ssm/scripts/stage7_test_eval_local.sh`, checkpoint `8zotrwjw` best, see
-[`docs/handoff/CHECKPOINTS.md`](docs/handoff/CHECKPOINTS.md)). The S5-RVT reproduction must give 0.4772.
+### 4.3 Gen1 test split (needed for every test evaluation): rebuild it from Prophesee's archives
+**Decision (2026-12-17):** the test split is rebuilt from Prophesee's raw test archives. The UZH copy the thesis
+numbers were measured on (the `test/` folder of RVT's preprocessed `gen1.tar`) was not backed up, and the UZH server
+(`download.ifi.uzh.ch`) did not answer on 2026-12-17. Every test-eval launcher reads `data/gen1_raw/gen1/test/`.
+The rebuild puts the data in `data/gen1_stage9/preproc/test/` and links it there.
 
-### 4.4 Rate-change (Stage-9) test sets, only if redoing the true-rate study
-1. Download the raw Gen1 test archives `test_a.7z` and `test_b.7z` (~23 GB each) from Prophesee's Gen1 page:
-   https://www.prophesee.ai/2020/01/24/prophesee-gen1-automotive-detection-dataset/ and put them in `data/`.
-2. `bash code/event_ssm/scripts/stage9_prep_test.sh` (unpack, convert `.dat` → `.dat.h5`), then
-   `bash code/event_ssm/scripts/stage9_render_truerate.sh` (2× and 10× sets, ~65 GB).
-3. Check: the dt = 50 ms rebuild must give EventSSM test/AP = 0.4620 (see [`docs/patches/README.md`](docs/patches/README.md)).
+1. **Download** `test_a.7z` and `test_b.7z` (~23 + ~20 GB; only the test archives are needed) from Prophesee's Gen1
+   page, https://www.prophesee.ai/2020/01/24/prophesee-gen1-automotive-detection-dataset/ (button "Download":
+   a free sign-up form, then download links). Put both files in `data/`. Prophesee also distributed the dataset
+   as a torrent (`Gen1Prophesee.torrent`, see the Tonic library's `Gen1AutomotiveDetection` docs) if the form
+   stops working.
+2. **Rebuild** (CPU only, ~2–5 h, ~250 GB free disk at the peak; run in `tmux`; resumable):
+   ```bash
+   bash code/event_ssm/scripts/rebuild_gen1_test_from_prophesee.sh
+   ```
+   Steps: checks the archive hashes against [`docs/handoff/gen1_test_sources.sha256`](docs/handoff/gen1_test_sources.sha256)
+   → extracts and converts `.dat` → `.dat.h5` (`stage9_prep_test.sh`) → checks the 470 label files against
+   [`docs/handoff/gen1_test_prophesee_bbox.sha256`](docs/handoff/gen1_test_prophesee_bbox.sha256) → renders the
+   standard representation (50 ms window and stride, 10 bins, RVT `preprocess_dataset.py` with
+   `docs/patches/preprocess_full_stage9.patch`, which `setup_env_5090.sh` applies) → links
+   `data/gen1_raw/gen1/test` → counts 469 recordings. Afterwards the `.dat` files (and the archives) can be deleted.
+3. **Check:** `bash code/event_ssm/scripts/stage7_test_eval_local.sh` (EventSSM, checkpoint `8zotrwjw` best, see
+   [`docs/handoff/CHECKPOINTS.md`](docs/handoff/CHECKPOINTS.md)) must give **test/AP = 0.4620**, and
+   `stage8_baseline_eval_local.sh` (S5-RVT) **0.4769** (PureSSM: 0.4645). These numbers were measured on exactly
+   this rebuild in July 2026 (Stage 9; `results/stage9/truerate_table.csv`).
 
-This route also rebuilds the normal test split if the UZH server is gone for good: run the RVT preprocessor
-(`external/ssms_event_cameras/RVT/scripts/genx/preprocess_dataset.py`, patched) with the standard 50 ms config.
+**How the rebuild differs from the UZH copy** (measured: full test set in Stage 9, sample recordings compared
+array by array on 2026-12-17). The cause is the version of RVT's preprocessor, not the data: the events and labels
+are the same.
+- 469 instead of 470 recordings: the preprocessor skips `17-04-11_15-13-23_122500000_182500000` on purpose
+  (`dirs_to_ignore`: its only box, one car, is removed by the Gen1 label filter). The UZH copy keeps it.
+- The frame grid starts one frame later and every window ends 1 µs earlier (99 999 µs instead of 100 000 µs):
+  1191 instead of 1192 frames per 60-s recording. After the one-frame offset ≈ 99 % of the frames are identical
+  (1177 of 1191 in the sample); the rest differ by the events that lie exactly on a window boundary.
+- The first label frame of every recording is dropped (119 instead of 120 in the sample).
+- `timestamps_us.npy` is 1-D (window end) instead of 2-D (start, end). Training and evaluation do not read it.
+- Shifting the events by +1 µs does not remove the difference (tested): matching the UZH copy exactly would need
+  changes to the preprocessor itself.
+- **Net effect: about 0.0002 AP** (EventSSM 0.4620 rebuilt vs 0.4622 UZH; S5-RVT 0.4769 vs 0.4772).
+
+**Which thesis numbers came from which test data:**
+- **UZH copy:** every result in the accuracy chapter: `tab:accuracy` (S5-RVT 47.72, EventSSM 46.22, PureSSM 46.43,
+  graded 46.24), per-size AP, bootstrap intervals, the 100k spiking ladder, threshold sweeps; also the ConvLSTM's
+  normal-rate value (47.14) and the spiking models' normal-rate values used for their retention.
+- **Rebuilt from Prophesee:** all 2× and 10× results (`tab:regime2`, the spiking rate-change figure), the
+  window-length test (Appendix E, `tab:regime1`), and the normal-rate row of the rate-change tables for S5-RVT,
+  EventSSM and PureSSM (47.69 / 46.20 / 46.45, measured on the July 2026 rebuild).
+
+A rebuilt test split therefore reproduces the rate-change study exactly and the accuracy-chapter numbers to within
+about 0.0002 AP. For a journal paper, either quote the accuracy numbers as measured on the UZH copy, or re-run the
+1× evaluations on the rebuild and say so. The bootstrap intervals can be recomputed without any test data: the
+captured predictions are in the HF artifacts repo (`results/stage21_bootstrap/captures/`).
+
+**If the UZH server comes back,** the exact thesis data is the `test/` folder of
+`https://download.ifi.uzh.ch/rpg/RVT/datasets/preprocessed/gen1.tar` (`tar -xf gen1.tar --wildcards '*/test/*'`).
+[`docs/handoff/gen1_test_uzh.sha256`](docs/handoff/gen1_test_uzh.sha256) holds the SHA-256 of all 2350 files of the
+copy used for the thesis: run `cd data/gen1_raw/gen1 && sha256sum -c --quiet ../../../docs/handoff/gen1_test_uzh.sha256`.
+Then EventSSM must give 0.4622 and S5-RVT 0.4772.
+
+### 4.4 Rate-change (Stage-9) test sets, only if redoing the rate-change study
+After step 2 of §4.3 the raw `.dat.h5` files are in `data/gen1_stage9/raw/`. Then:
+`bash code/event_ssm/scripts/stage9_render_truerate.sh` (true 2× and 10× sets, ~65 GB, into
+`data/gen1_stage9/preproc_tr/`) and `bash code/event_ssm/scripts/stage9_truerate_sweep.sh` (the evaluations).
+The window-length test (Appendix E) renders other windows with the configs in `docs/patches/extraction_configs/`
+(see [`docs/patches/README.md`](docs/patches/README.md)).
 
 ### 4.5 Running things
 Launchers are in `code/event_ssm/scripts/`. They find the repo from their own location, so any clone path works:
@@ -190,6 +238,8 @@ where the scripts expect it.
 | `results/**` (`*.log`, `*.mp4`, `*.npy`, `*.pkl`, `bench_clip.pt`) | console logs, detection videos, ERF maps, bootstrap captures, the fixed benchmark input clip |
 | `code/event_ssm/proofs/out/*.mp4` | event-stream proof videos |
 | `thesis/references/` | PDFs of the cited papers (private: copyrighted) |
+| `external/ssms_event_cameras/{RVT/validation_logs,validation_logs,outputs}/`, `.../RVT/models/s5/` | Lightning `metrics.csv` of the evaluations, Hydra dirs, and an unused copy of the S5 code (not in upstream history) |
+| `_desktop_copies/` | two draft builds of the report (12 and 19 Nov 2026) that were on the workstation's Desktop |
 | `.claude/`, `.superpowers/`, `PLAN_FIXES_FOR_CLAUDE.md`, `_claude_home/memory/` | Claude Code settings, skills, plans and memory notes |
 | `_handoff/MANIFEST.sha256`, `_handoff/CHECKPOINTS.md` | SHA-256 of every file in the repo; the checkpoint map |
 
@@ -198,9 +248,14 @@ step compares every remote file with the local one by size and hash).
 
 ## 6. Before the old PC is sold (checklist)
 
-- [x] `bash code/event_ssm/scripts/handoff/upload_artifacts_hf.sh verify` prints `OK`. Done 2026-12-17 14:04:
-      3,329 files, 17.84 GB, private; every file compared with the local copy by hash (208 by LFS sha256,
-      3,121 by git blob sha1).
+- [x] `bash code/event_ssm/scripts/handoff/upload_artifacts_hf.sh verify` prints `OK`. Done 2026-12-17 14:04
+      (3,329 files), again at 14:29 after the final audit added the leftovers: **3,425 files, 17.85 GB**, private;
+      every file compared with the local copy by hash.
+- [x] Final audit 2026-12-17: every git-ignored file outside `data/` is either on the Hub or a LaTeX build file
+      (plus `checkpoints/gen1_base/archive/`, the unpacked inside of `gen1_base.ckpt`, checked identical); the
+      changes inside `external/` are exactly `docs/patches/`; the report builds from a fresh clone; all figure
+      scripts run (§3); the train/val dataset repo is private and complete (1,458 + 429 recordings); the test
+      split has a tested rebuild route (§4.3).
 - [x] Download recipe tested on the workstation 2026-12-17 (fresh folder): the §3 downloads (bootstrap captures,
       memory notes) arrive and pass `sha256sum -c --ignore-missing _handoff/MANIFEST.sha256`; repeated `--include`
       flags work; every §4.2 pattern matches files on the Hub (2 published + 7 trained checkpoint folders).
@@ -213,7 +268,14 @@ step compares every remote file with the local one by size and hash).
 
 ## 7. Known gaps
 
-- The Gen1 test split, the raw Prophesee test archives and the Stage-9 renders are not in our storage (§4.3–4.4).
+- The Gen1 test split, the raw Prophesee test archives and the Stage-9 renders are not in our storage. §4.3 rebuilds
+  them from Prophesee's archives; while the UZH server is down, Prophesee's sign-up form (or their torrent) is the
+  only source of the test data.
+- `rebuild_gen1_test_from_prophesee.sh` (written 2026-12-17) has not yet run end to end. Its parts have:
+  `stage9_prep_test.sh` (extract + convert, all 470 recordings, 2026-11-10); the 50 ms rebuild (July 2026,
+  EventSSM 0.4620); and the script's own render step on three sample recordings (2026-12-17: the skipped recording
+  skipped, output compared with the UZH copy as described in §4.3). On first use, check the result with
+  `stage7_test_eval_local.sh` (0.4620) before trusting it.
 - Four commits from 2026-06-06 (`4a310fa`, `cda67f6`, `7b016fd`, `3a93a61`) carry an AI co-author trailer.
   They were left as they are, because rewriting published history needs a force-push.
 - `data/gen1_smoke/` and `data/gen1_subset10/` were folders of links into the local dataset. Rebuild them with
