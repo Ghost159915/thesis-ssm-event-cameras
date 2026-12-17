@@ -97,3 +97,8 @@ thesis/references/papers/
 # ── Scratch produced while assembling the thesis (safe to delete) ───────────────
 thesis/latex/_scratch/
 *.tmp
+
+# ── Hand-off (2026-12-17): written into the repo root by `hf download` of the artifacts repo (HANDOFF.md) ──
+/.cache/
+/_handoff/
+/_claude_home/

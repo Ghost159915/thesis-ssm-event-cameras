@@ -17,7 +17,7 @@
 # Idempotent: skips a rate whose _ss log already has a test/AP; skips rates not fully rendered.
 set -uo pipefail        # NOT -e: one failed eval must not abort the sweep
 
-REPO=/home/ghost/Desktop/thesis-ssm-event-cameras
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
 SCRIPTS="$REPO/code/event_ssm/scripts"
 PREPROC="$REPO/data/gen1_stage9/preproc"            # dir CONTAINING test/ (the rebuilt stage9 set)
 OURS_CKPT="${OURS_CKPT:-$REPO/external/ssms_event_cameras/RVT/RVT/8zotrwjw/checkpoints/epoch=003-step=320000-val_AP=0.46.ckpt}"

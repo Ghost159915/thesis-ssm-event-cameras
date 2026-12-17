@@ -25,7 +25,7 @@ import hdf5plugin  # noqa: F401  registers the blosc codec so h5py can read the 
 import h5py
 import numpy as np
 
-DEFAULT_PREPROC = "/home/ghost/Desktop/thesis-ssm-event-cameras/data/gen1_stage9/preproc/test"
+DEFAULT_PREPROC = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../data/gen1_stage9/preproc/test"))
 RATES = [200, 100, 50, 25, 12]
 
 

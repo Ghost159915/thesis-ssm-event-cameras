@@ -10,11 +10,11 @@
 set -euo pipefail
 
 set +u
-source /home/ghost/miniforge3/etc/profile.d/conda.sh && conda activate events_signals
+source "${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}" && conda activate events_signals
 set -u
 export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1            # PyTorch 2.6+ refuses to unpickle the Lightning ckpt otherwise
 export PYTHONUNBUFFERED=1
-REPO=/home/ghost/Desktop/thesis-ssm-event-cameras
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
 export PYTHONPATH="$REPO/code:$REPO/external/ssms_event_cameras/RVT:${PYTHONPATH:-}"
 ORIG_PWD="$PWD"                                      # resolve a relative ckpt arg before the cd
 cd "$REPO/external/ssms_event_cameras/RVT"          # hydra config_path="config" is relative to validation.py

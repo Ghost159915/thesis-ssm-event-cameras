@@ -50,7 +50,7 @@ for a in "$@"; do                     # allow-list: dry-run and verbosity only (
 done
 
 TAG="${ARM}_s${STAGES//,/}"
-export REPO="${REPO:-/home/ghost/Desktop/thesis-ssm-event-cameras}"
+export REPO="${REPO:-$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)}"
 export EXPERIMENT=spikingssm
 export MAX_STEPS=25000 VAL_EVERY=5000 BATCH=4
 export PRECISION=bf16-mixed VAL_FRAC=1.0 MAX_EPOCHS=10000 DATASET="$REPO/data/gen1_raw/gen1"

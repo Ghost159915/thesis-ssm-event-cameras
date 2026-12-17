@@ -16,7 +16,7 @@
 # so it is safe to run again after dumping the remaining model.
 set -euo pipefail
 
-REPO=/home/ghost/Desktop/thesis-ssm-event-cameras
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
 RAW="$REPO/data/gen1_stage9/raw/detection_dataset_duration_60s_ratio_1.0/test"
 RECS_FILE="$REPO/results/stage16/large_car_recs.txt"
 OUT="$REPO/results/stage16"
@@ -27,7 +27,7 @@ MODELS=(eventssm puressm)
 [[ -f "$RECS_FILE" ]] || {
   echo "ERROR: $RECS_FILE not found (run stage16_select_large_car_recs.py first)"; exit 1; }
 
-set +u; source /home/ghost/miniforge3/etc/profile.d/conda.sh && conda activate events_signals; set -u
+set +u; source "${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}" && conda activate events_signals; set -u
 export PYTHONUNBUFFERED=1
 mkdir -p "$OUT"
 

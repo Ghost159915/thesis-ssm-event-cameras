@@ -15,7 +15,7 @@ import csv
 import re
 from pathlib import Path
 
-REPO = Path("/home/ghost/Desktop/thesis-ssm-event-cameras")
+REPO = Path(__file__).resolve().parents[3]  # thesis repo root (this file: code/event_ssm/scripts/)
 SWEEP_TR = REPO / "results/stage9/sweep_tr"
 SWEEP_R1 = REPO / "results/stage9/sweep"          # 1x anchors (dt=50: window == stride == 50)
 OUT = REPO / "results/stage9"

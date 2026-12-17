@@ -25,7 +25,7 @@
 #   bash code/event_ssm/scripts/stage9_render_truerate.sh        # both, sequentially
 set -euo pipefail
 
-REPO=/home/ghost/Desktop/thesis-ssm-event-cameras
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
 GENX="$REPO/external/ssms_event_cameras/RVT/scripts/genx"
 RAW="$REPO/data/gen1_stage9/raw/detection_dataset_duration_60s_ratio_1.0"   # test/ has 470 .dat.h5; train/ val/ empty
 OUT="$REPO/data/gen1_stage9/preproc_tr"
@@ -46,7 +46,7 @@ grep -q "TS_STEP_EV_REPR_MS" "$GENX/preprocess_dataset.py" || {
 mkdir -p "$OUT"
 df -h "$REPO" | tail -1 | awk '{print "[disk] free: "$4}'
 
-set +u; source /home/ghost/miniforge3/etc/profile.d/conda.sh && conda activate events_signals; set -u
+set +u; source "${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}" && conda activate events_signals; set -u
 export PYTHONUNBUFFERED=1
 cd "$GENX"    # conf_preprocess paths are relative to the genx dir
 

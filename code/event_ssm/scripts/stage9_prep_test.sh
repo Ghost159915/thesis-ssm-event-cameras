@@ -14,7 +14,7 @@
 # =============================================================================
 set -euo pipefail
 
-REPO="/home/ghost/Desktop/thesis-ssm-event-cameras"
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
 cd "$REPO"
 ENV=events_signals
 RAW="$REPO/data/gen1_stage9/raw"

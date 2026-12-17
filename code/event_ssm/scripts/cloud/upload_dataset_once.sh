@@ -17,7 +17,7 @@
 #   HF_REPO=<user>/<repo> CONFIRM=1 bash upload_dataset_once.sh   # start/resume the real upload
 set -euo pipefail
 
-REPO="${REPO:-/home/ghost/Desktop/thesis-ssm-event-cameras}"
+REPO="${REPO:-$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../../.." && pwd)}"
 HF_REPO="${HF_REPO:-AngryGhostMan/gen1-rvt-preproc}"
 UPLOAD_WORKERS="${UPLOAD_WORKERS:-4}"                # parallelism knob for hf upload-large-folder
 SRC="$REPO/data/gen1_raw/gen1"

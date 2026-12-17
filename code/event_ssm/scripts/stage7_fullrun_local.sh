@@ -22,7 +22,7 @@
 # scheduler (total_steps=400000) won't match a default-100k reconstruction:
 #   MAX_STEPS=400000 bash code/event_ssm/scripts/stage7_resume_local.sh   # auto-picks newest last_*.ckpt
 set -euo pipefail
-REPO=/home/ghost/Desktop/thesis-ssm-event-cameras
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
 
 # --- only these differ from the mid-run; everything else inherits stage7_midrun_local.sh defaults ---
 export MAX_STEPS=400000                  # full baseline budget (4x the mid-run)

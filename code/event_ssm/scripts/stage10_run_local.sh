@@ -5,7 +5,7 @@
 #   bash code/event_ssm/scripts/stage10_run_local.sh             # the real ~20-30 min run
 set -euo pipefail
 
-REPO=/home/ghost/Desktop/thesis-ssm-event-cameras
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
 NVSMI="${NVSMI:-nvidia-smi}"   # override with a stub for guard tests
 
 read -r UTIL MEM <<<"$($NVSMI --query-gpu=utilization.gpu,memory.used --format=csv,noheader,nounits | head -1 | tr -d ',')"
@@ -20,7 +20,7 @@ if (( UTIL >= 10 )) || (( MEM >= 1500 )); then
 fi
 echo "[stage10] GPU idle (util=${UTIL}%, mem=${MEM} MiB) — proceeding."
 
-set +u; source /home/ghost/miniforge3/etc/profile.d/conda.sh && conda activate events_signals; set -u
+set +u; source "${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}" && conda activate events_signals; set -u
 # Contamination guard (Important-2): the Stage-9 Delta_t hooks (MambaTemporalBlock.step_scale /
 # baseline S5Block.step_scale, docs/patches/README.md) read MAMBA_STEP_SCALE / S5_STEP_SCALE ONCE
 # at model construction. A leftover export from a Stage-9 sweep shell sourced into this one would

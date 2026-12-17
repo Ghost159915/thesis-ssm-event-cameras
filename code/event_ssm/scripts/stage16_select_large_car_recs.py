@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-REPO = Path("/home/ghost/Desktop/thesis-ssm-event-cameras")
+REPO = Path(__file__).resolve().parents[3]  # thesis repo root (this file: code/event_ssm/scripts/)
 BBOX_DIR = REPO / "data/gen1_stage9/raw/detection_dataset_duration_60s_ratio_1.0/test"
 OUT = REPO / "results/stage16"
 

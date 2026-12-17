@@ -5,8 +5,8 @@
 # DATASET default) expects.
 #
 # NOTE: the test/ split was never uploaded (upload_dataset_once.sh only pushes train/**+val/**), so it
-# is absent here by construction. Test-set evals stay LOCAL-ONLY -- run them on the local workstation
-# against the full data/gen1_raw/gen1/test that already exists there.
+# is absent here by construction. The workstation that held it (GhostMachine) was retired in Dec 2026;
+# get test/ from the public RVT preprocessed Gen1 archive instead -- see HANDOFF.md §4.3.
 #
 # Runs ON the cloud instance (not locally).
 #
@@ -32,5 +32,5 @@ mkdir -p "$DEST"
 hf download "$HF_REPO" --type dataset --local-dir "$DEST"
 
 echo "[pull_dataset] done."
-echo "[pull_dataset] NOTE: test/ split is NOT included (local-only eval split) -- only train/ and val/"
-echo "                landed under $DEST. Run test-set evals on the local workstation instead."
+echo "[pull_dataset] NOTE: test/ split is NOT included -- only train/ and val/ landed under $DEST."
+echo "                For test-set evals fetch test/ from the public RVT archive: HANDOFF.md §4.3."

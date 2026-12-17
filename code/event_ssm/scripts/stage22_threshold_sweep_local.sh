@@ -14,9 +14,9 @@
 set -uo pipefail                                      # NOT -e: one failed threshold must not stop the sweep
 
 set +u
-source "${CONDA_SH:-/home/ghost/miniforge3/etc/profile.d/conda.sh}" && conda activate events_signals
+source "${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}" && conda activate events_signals
 set -u
-REPO="${REPO:-/home/ghost/Desktop/thesis-ssm-event-cameras}"
+REPO="${REPO:-$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)}"
 SCRIPTS="$REPO/code/event_ssm/scripts"
 export PYTHONPATH="$REPO/code:$REPO/external/ssms_event_cameras/RVT:${PYTHONPATH:-}"
 export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1

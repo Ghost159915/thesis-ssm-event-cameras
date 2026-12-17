@@ -26,8 +26,9 @@ EXTERNAL_COMMIT="${EXTERNAL_COMMIT:-7c871b55a0c5f00673c2c3975f6b6a1c5adbab88}"
 
 # -----------------------------------------------------------------------------
 # 1. external/ RVT training codebase: clone upstream at the pinned commit (skip if already checked
-#    out there) + re-create the Stage-12 Hydra config symlinks (docs/patches/README.md) for BOTH
-#    ablation arms (resnet_mamba = EventSSMDetector, puressm = PureSSMDetector). Split into a
+#    out there) + re-create the Hydra config symlinks (docs/patches/README.md) for ALL THREE
+#    models (resnet_mamba = EventSSMDetector, puressm = PureSSMDetector, spikingssm =
+#    SpikingSSMDetector) + re-apply the Stage-9 source patches. Split into a
 #    standalone function so it can be sourced/tested in isolation from the conda/pip steps below.
 # -----------------------------------------------------------------------------
 bootstrap_external() {
@@ -55,16 +56,45 @@ bootstrap_external() {
   # Config symlinks -- absolute targets (robust to REPO's location), ln -sfn is idempotent (replaces a
   # stale/incorrect link, no-ops on a correct one, and errors clearly instead of nesting if a real
   # file/dir were ever there instead of a symlink).
+  # Stage-18 (2026-10-06) added the third arm, spikingssm = SpikingSSMDetector (docs/patches/README.md).
   mkdir -p "$ext_dir/RVT/config/model/resnet_mamba_yolox" \
-           "$ext_dir/RVT/config/model/puressm_yolox"
+           "$ext_dir/RVT/config/model/puressm_yolox" \
+           "$ext_dir/RVT/config/model/spikingssm_yolox"
   ln -sfn "$REPO/code/event_ssm/configs/resnet_mamba_yolox/default.yaml" \
           "$ext_dir/RVT/config/model/resnet_mamba_yolox/default.yaml"
   ln -sfn "$REPO/code/event_ssm/configs/puressm_yolox/default.yaml" \
           "$ext_dir/RVT/config/model/puressm_yolox/default.yaml"
+  ln -sfn "$REPO/code/event_ssm/configs/spikingssm_yolox/default.yaml" \
+          "$ext_dir/RVT/config/model/spikingssm_yolox/default.yaml"
   ln -sfn "$REPO/code/event_ssm/configs/experiment/gen1/resnet_mamba.yaml" \
           "$ext_dir/RVT/config/experiment/gen1/resnet_mamba.yaml"
   ln -sfn "$REPO/code/event_ssm/configs/experiment/gen1/puressm.yaml" \
           "$ext_dir/RVT/config/experiment/gen1/puressm.yaml"
+  ln -sfn "$REPO/code/event_ssm/configs/experiment/gen1/spikingssm.yaml" \
+          "$ext_dir/RVT/config/experiment/gen1/spikingssm.yaml"
+
+  # Stage-9 source patches (docs/patches/README.md): the S5 step_scale inference hook (default 1.0 =
+  # byte-identical to upstream) and the Gen1 preprocessing fixes + true-rate stride hook. Idempotent:
+  # a patch that reverse-applies is already in place and is skipped; one that applies neither way is
+  # fatal (the checkout has drifted from what the thesis results were produced with).
+  local patch
+  for patch in "$REPO/docs/patches/s5_step_scale_hook.patch" \
+               "$REPO/docs/patches/preprocess_full_stage9.patch"; do
+    if git -C "$ext_dir" apply --reverse --check "$patch" 2>/dev/null; then
+      echo "[setup_env_5090] patch already applied: $(basename "$patch")"
+    elif git -C "$ext_dir" apply --check "$patch" 2>/dev/null; then
+      git -C "$ext_dir" apply "$patch"
+      echo "[setup_env_5090] applied patch: $(basename "$patch")"
+    else
+      echo "[setup_env_5090] FATAL: patch applies neither forward nor in reverse: $patch" >&2
+      exit 1
+    fi
+  done
+  local cfg dst
+  for cfg in "$REPO/docs/patches/extraction_configs/"*.yaml; do
+    dst="$ext_dir/RVT/scripts/genx/conf_preprocess/extraction/frequencies/$(basename "$cfg")"
+    [[ -e "$dst" ]] || cp "$cfg" "$dst"
+  done
 
   # Stage-13: RVT's wandb logger hardcodes log_model=True (loggers/utils.py). In WANDB *online* mode
   # that uploads checkpoints via a private wandb attribute (experiment._entity) newer wandb removed ->
@@ -77,8 +107,10 @@ bootstrap_external() {
   for link in \
     "$ext_dir/RVT/config/model/resnet_mamba_yolox/default.yaml" \
     "$ext_dir/RVT/config/model/puressm_yolox/default.yaml" \
+    "$ext_dir/RVT/config/model/spikingssm_yolox/default.yaml" \
     "$ext_dir/RVT/config/experiment/gen1/resnet_mamba.yaml" \
-    "$ext_dir/RVT/config/experiment/gen1/puressm.yaml"; do
+    "$ext_dir/RVT/config/experiment/gen1/puressm.yaml" \
+    "$ext_dir/RVT/config/experiment/gen1/spikingssm.yaml"; do
     if [[ ! ( -L "$link" && -e "$link" ) ]]; then
       echo "[setup_env_5090] FATAL: symlink missing/broken: $link" >&2
       exit 1

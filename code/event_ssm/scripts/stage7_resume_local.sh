@@ -8,7 +8,7 @@
 #   bash stage7_resume_local.sh /abs/path.ckpt  # resume from a specific checkpoint
 #   bash stage7_resume_local.sh --cfg job       # dry-run (passed through to the launcher)
 set -euo pipefail
-REPO=/home/ghost/Desktop/thesis-ssm-event-cameras
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
 CKPT_GLOB="$REPO/external/ssms_event_cameras/RVT/RVT/*/checkpoints/last_epoch=*.ckpt"
 
 # A leading non-flag arg is treated as an explicit checkpoint path; flags (e.g. --cfg) pass through.

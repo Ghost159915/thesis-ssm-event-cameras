@@ -9,12 +9,12 @@
 #     bash stage9_rvt_lstm_eval_local.sh "" "dataset.ev_repr_name='stacked_histogram_dt=5_nbins=10'"   # true 10x
 set -euo pipefail
 set +u
-source /home/ghost/miniforge3/etc/profile.d/conda.sh && conda activate events_signals
+source "${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}" && conda activate events_signals
 set -u
 export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
 export PYTHONUNBUFFERED=1
 unset MAMBA_STEP_SCALE S5_STEP_SCALE                 # Stage-9 inference-time hooks: never active here
-REPO=/home/ghost/Desktop/thesis-ssm-event-cameras
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
 export PYTHONPATH="$REPO/code:$REPO/external/ssms_event_cameras/RVT:${PYTHONPATH:-}"
 cd "$REPO/external/ssms_event_cameras/RVT"          # hydra config_path="config" is relative to validation.py
 
