@@ -1,0 +1,166 @@
+reproduce:
+  seed_everything: null
+  deterministic_flag: false
+  benchmark: false
+training:
+  precision: bf16-mixed
+  max_epochs: 10000
+  max_steps: 25000
+  learning_rate: 0.0002
+  weight_decay: 0
+  gradient_clip_val: 1.0
+  limit_train_batches: 1.0
+  lr_scheduler:
+    use: true
+    total_steps: ${..max_steps}
+    pct_start: 0.005
+    div_factor: 20
+    final_div_factor: 10000
+validation:
+  limit_val_batches: 1.0
+  val_check_interval: 5000
+  check_val_every_n_epoch: null
+batch_size:
+  train: 4
+  eval: 4
+hardware:
+  num_workers:
+    train: 2
+    eval: 1
+  gpus: 0
+  dist_backend: nccl
+logging:
+  ckpt_every_n_epochs: 1
+  train:
+    metrics:
+      compute: false
+      detection_metrics_every_n_steps: null
+    log_model_every_n_steps: 5000
+    log_every_n_steps: 500
+    high_dim:
+      enable: true
+      every_n_steps: 5000
+      n_samples: 4
+  validation:
+    high_dim:
+      enable: true
+      every_n_epochs: 1
+      n_samples: 8
+wandb:
+  wandb_runpath: null
+  artifact_name: null
+  artifact_local_file: null
+  resume_only_weights: false
+  group_name: stage19_short_spike_s234
+  project_name: RVT
+dataset:
+  name: gen1
+  path: /home/ghost/Desktop/thesis-ssm-event-cameras/data/gen1_raw/gen1
+  train:
+    sampling: mixed
+    random:
+      weighted_sampling: false
+    mixed:
+      w_stream: 1
+      w_random: 1
+  eval:
+    sampling: stream
+  data_augmentation:
+    random:
+      prob_hflip: 0.5
+      rotate:
+        prob: 0
+        min_angle_deg: 2
+        max_angle_deg: 6
+      zoom:
+        prob: 0.8
+        zoom_in:
+          weight: 8
+          factor:
+            min: 1
+            max: 1.5
+        zoom_out:
+          weight: 2
+          factor:
+            min: 1
+            max: 1.2
+    stream:
+      prob_hflip: 0.5
+      rotate:
+        prob: 0
+        min_angle_deg: 2
+        max_angle_deg: 6
+      zoom:
+        prob: 0.5
+        zoom_out:
+          factor:
+            min: 1
+            max: 1.2
+  ev_repr_name: stacked_histogram_dt=50_nbins=10
+  sequence_length: 21
+  resolution_hw:
+  - 240
+  - 304
+  downsample_by_factor_2: false
+  only_load_end_labels: false
+model:
+  name: rnndet
+  backbone:
+    name: SpikingSSM
+    compile:
+      enable: false
+      args:
+        mode: reduce-overhead
+    input_channels: 20
+    d_state: 64
+    num_layers_per_stage: 1
+    in_stages:
+    - 2
+    - 3
+    - 4
+    depths:
+    - 2
+    - 2
+    - 8
+    - 2
+    spatial_d_state: 16
+    drop_path_rate: 0.1
+    checkpoint_blocks: true
+    spiking:
+      output_mode: spike
+      spiking_stages:
+      - 2
+      - 3
+      - 4
+      beta: 0.9
+      threshold: 1.0
+      alpha: 2.0
+      learn_beta: true
+      learn_threshold: false
+      reset: subtract
+      detach_reset: true
+      residual: false
+  fpn:
+    name: PAFPN
+    compile:
+      enable: false
+      args:
+        mode: reduce-overhead
+    depth: 0.67
+    in_stages:
+    - 2
+    - 3
+    - 4
+    depthwise: false
+    act: silu
+  head:
+    name: YoloX
+    compile:
+      enable: false
+      args:
+        mode: reduce-overhead
+    depthwise: false
+    act: silu
+  postprocess:
+    confidence_threshold: 0.1
+    nms_threshold: 0.45
