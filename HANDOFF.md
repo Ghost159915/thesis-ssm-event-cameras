@@ -65,7 +65,12 @@ Use the Mac for writing, figures and the CPU-only tests.
 ```bash
 git clone https://github.com/Ghost159915/thesis-ssm-event-cameras.git
 cd thesis-ssm-event-cameras
+pip3 install -U "huggingface_hub>=1.0"   # gives the `hf` command (the commands below were tested with 1.18)
+hf auth login                            # the artifacts repo is private: a read token is enough
 ```
+
+To check downloaded files against the manifest (§5) you need `sha256sum`. If macOS does not have it,
+`brew install coreutils` provides it (sometimes named `gsha256sum`).
 
 - **Build the report:** install MacTeX (`brew install --cask mactex-no-gui`), then
   `cd thesis/latex && latexmk -pdf Thesis_Report_final.tex`. If you build with `-output-directory`, run bibtex from
@@ -193,7 +198,12 @@ step compares every remote file with the local one by size and hash).
 
 ## 6. Before the old PC is sold (checklist)
 
-- [ ] `bash code/event_ssm/scripts/handoff/upload_artifacts_hf.sh verify` prints `OK`.
+- [x] `bash code/event_ssm/scripts/handoff/upload_artifacts_hf.sh verify` prints `OK`. Done 2026-12-17 14:04:
+      3,329 files, 17.84 GB, private; every file compared with the local copy by hash (208 by LFS sha256,
+      3,121 by git blob sha1).
+- [x] Download recipe tested on the workstation 2026-12-17 (fresh folder): the §3 downloads (bootstrap captures,
+      memory notes) arrive and pass `sha256sum -c --ignore-missing _handoff/MANIFEST.sha256`; repeated `--include`
+      flags work; every §4.2 pattern matches files on the Hub (2 published + 7 trained checkpoint folders).
 - [ ] `git status` is clean and `git log origin/main..HEAD` prints nothing (everything pushed).
 - [ ] On the Mac: clone, download one checkpoint, and `sha256sum -c --ignore-missing _handoff/MANIFEST.sha256` passes.
 - [ ] Anything personal outside this repo is copied off (this list only covers the project).
